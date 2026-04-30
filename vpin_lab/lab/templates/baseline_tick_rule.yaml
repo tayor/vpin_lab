@@ -1,0 +1,62 @@
+experiment:
+  name: baseline_tick_rule
+  tags: [baseline, ccxt]
+
+data:
+  source: ccxt
+  symbol: BTC/USDT
+  start_date: "2024-01-01"
+  end_date: "2024-01-08"
+  connector_kwargs:
+    exchange_id: binance
+    limit: 5000
+    max_pages: 5
+
+pipeline:
+  bucket_volume_size: 1000
+  window_length: 50
+  classifier_type: tick_rule
+  vpin_method: actual_volume
+
+strategy:
+  name: vpin_threshold
+  params:
+    upper_threshold: 0.7
+    lower_threshold: 0.3
+    mode: mean_reversion
+    cooldown_buckets: 5
+
+backtest:
+  initial_capital: 100000
+  commission_rate: 0.001
+  slippage_rate: 0.0005
+  position_size_pct: 0.1
+  fill_model: slippage
+
+splits:
+  type: holdout
+  train_days: 5
+  val_days: 1
+  test_days: 1
+  embargo_days: 0
+  min_trades: 1000
+  min_buckets: 20
+
+metrics:
+  primary: sharpe_ratio
+  secondary: [max_drawdown_pct, total_return_pct]
+
+risk:
+  max_drawdown_pct: 0.15
+  max_daily_loss_pct: 0.05
+
+runtime:
+  seed: 42
+
+search:
+  algorithm: bayes_heuristic
+  objective_direction: maximize
+  n_samples: 4
+  parameters:
+    strategy.params.upper_threshold: [0.6, 0.7, 0.8]
+    strategy.params.lower_threshold: [0.2, 0.3, 0.4]
